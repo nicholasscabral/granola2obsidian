@@ -1,0 +1,71 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "granola2obsidian",
+  "title": "Granola2Obsidian",
+  "description": "Run and monitor the Granola to Obsidian sync",
+  "icon": "granola2obsidian.png",
+  "author": "nicholas_cabral",
+  "categories": [
+    "Productivity"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "history",
+      "title": "Granola Sync History",
+      "description": "Browse past sync runs and open the notes they created",
+      "mode": "view",
+      "icon": "granola2obsidian.png"
+    },
+    {
+      "name": "sync",
+      "title": "Sync Granola with Obsidian",
+      "description": "Run the sync now and show what changed",
+      "mode": "view",
+      "icon": "granola2obsidian.png"
+    },
+    {
+      "name": "menu-bar",
+      "title": "Granola Sync Status",
+      "description": "Last sync status in the menu bar",
+      "mode": "menu-bar",
+      "interval": "5m",
+      "icon": "granola2obsidian.png"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "scriptPath",
+      "title": "granola2obsidian.py",
+      "description": "Only needed if the script is not found automatically (it is read from the launchd agent created by install.sh)",
+      "type": "file",
+      "required": false
+    },
+    {
+      "name": "pythonPath",
+      "title": "Python",
+      "description": "Python 3 interpreter used to run the script",
+      "type": "textfield",
+      "default": "/usr/bin/python3",
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.15.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "26.6.5",
+    "@types/react": "19.3.0",
+    "eslint": "^9",
+    "prettier": "^3",
+    "typescript": "^5"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix"
+  }
+}
