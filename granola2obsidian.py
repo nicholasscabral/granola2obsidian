@@ -17,6 +17,7 @@ Usage:
   granola2obsidian.py              real run
   granola2obsidian.py --dry-run    write nothing, print the plan
   granola2obsidian.py --history N  show the last N runs (default 15)
+  granola2obsidian.py --history N --json   same, as JSON (used by the Raycast extension)
   -v / --verbose               per-meeting log lines (default in a terminal)
   -q / --quiet                 only errors (default when not in a terminal)
 
@@ -24,6 +25,7 @@ Config comes from environment variables or a .env file next to this script
 (see .env.example). Python standard library only.
 """
 
+import fcntl
 import glob
 import hashlib
 import json
@@ -279,7 +281,8 @@ def run(dry):
             seeded += 1
 
     res = {"docs": 0, "created": 0, "updated": 0, "skipped": 0, "errors": 0,
-           "created_titles": [], "updated_titles": [], "message": ""}
+           "created_titles": [], "updated_titles": [],
+           "created_ids": [], "updated_ids": [], "message": ""}
     verb = "would " if dry else ""
     log("granola2obsidian%s" % (" (dry run, nothing is written)" if dry else ""))
     log("  vault notes with granola_id: %d%s"
@@ -348,6 +351,7 @@ def run(dry):
                 target = known["path"]
                 res["updated"] += 1
                 res["updated_titles"].append(title)
+                res["updated_ids"].append(gid)
                 log("  ~ %supdate  %s" % (verb, label))
             else:
                 fname = FILENAME_PATTERN.format(date=created[:10],
@@ -357,6 +361,7 @@ def run(dry):
                     target = target[:-3] + "_" + gid[:8] + ".md"
                 res["created"] += 1
                 res["created_titles"].append(title)
+                res["created_ids"].append(gid)
                 log("  + %screate  %s%s" % (verb, label,
                                             "" if transcript else "  (no transcript)"))
 
@@ -440,6 +445,28 @@ def maybe_notify(entry, previous):
     if streak == NOTIFY_AFTER_FAILURES:
         notify("granola2obsidian is failing", entry["message"] or "See logs/errors.log")
 
+def history_json(n):
+    """History enriched with where each note lives now, for UIs. Notes are
+    addressed by file name so they still open after being moved in the vault."""
+    try:
+        ids = load_state()["ids"]
+    except Fatal:
+        ids = {}
+    runs = read_history(n)
+    for r in runs:
+        notes = []
+        for action in ("created", "updated"):
+            titles = r.get(action + "_titles", [])
+            gids = r.get(action + "_ids", [])
+            for i, title in enumerate(titles):
+                gid = gids[i] if i < len(gids) else ""
+                path = (ids.get(gid) or {}).get("path", "")
+                notes.append({"action": action, "title": title, "id": gid,
+                              "file": os.path.splitext(os.path.basename(path))[0]})
+        r["notes"] = notes
+    return {"vault": os.path.basename(VAULT_DIR.rstrip("/")) if VAULT_DIR else "",
+            "log_dir": LOG_DIR, "runs": runs}
+
 def print_history(n):
     rows = read_history(n)
     if not rows:
@@ -464,7 +491,10 @@ def main():
     if "--history" in args:
         i = args.index("--history")
         n = int(args[i + 1]) if len(args) > i + 1 and args[i + 1].isdigit() else 15
-        print_history(n)
+        if "--json" in args:
+            print(json.dumps(history_json(n), ensure_ascii=False))
+        else:
+            print_history(n)
         return 0
     dry = "--dry-run" in args
     if "-v" in args or "--verbose" in args:
@@ -476,11 +506,24 @@ def main():
         print(__doc__.split("Usage:")[1].split("Config")[0].rstrip())
         return 64
 
+    # One run at a time: a manual run overlapping a scheduled one could
+    # otherwise write the same new note twice.
+    lock = None
+    if not dry:
+        lock = open(STATE_FILE + ".lock", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print("Another sync is already running, try again in a moment.",
+                  file=sys.stderr)
+            return 75
+
     t0 = time.time()
     entry = {"ts": datetime.now().astimezone().isoformat(timespec="seconds"),
              "status": "ok", "docs": 0, "created": 0, "updated": 0,
              "skipped": 0, "errors": 0, "created_titles": [],
-             "updated_titles": [], "message": ""}
+             "updated_titles": [], "created_ids": [], "updated_ids": [],
+             "message": ""}
     detail = ""
     try:
         entry.update(run(dry))
