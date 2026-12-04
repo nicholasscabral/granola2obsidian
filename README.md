@@ -181,8 +181,16 @@ The next scheduled run picks up where it left off.
 - `attendees` is always empty.
 - macOS only (launchd, Keychain, notifications).
 
+## Disclaimer
+
+This is an independent project. It is not affiliated with, endorsed by or supported by Granola or Obsidian.
+
 ## Security
 
 - No credentials are stored in this repo or read by the script. The session lives in the macOS Keychain, owned by granola-cli.
 - `.env` and `logs/` are gitignored. They hold your vault path and meeting titles.
 - The script only makes network calls through granola-cli, to Granola.
+
+## License
+
+[MIT](LICENSE)
