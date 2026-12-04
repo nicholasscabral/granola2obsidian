@@ -36,7 +36,7 @@ You: ...
 Participant: ...
 ```
 
-The script never adds tags or a `tags:` line. If you type a `#tag` at the top of a note in Granola it is kept as is, unless you set `GRANOLA_SYNC_STRIP_LEADING_TAG=1`.
+The script never adds tags or a `tags:` line. If you type a `#tag` at the top of a note in Granola it is kept as is, unless you set `GRANOLA2OBSIDIAN_STRIP_LEADING_TAG=1`.
 
 ### What it will and will not touch
 
@@ -50,7 +50,7 @@ The script never adds tags or a `tags:` line. If you type a `#tag` at the top of
 | Meeting has no AI summary yet | Skipped, picked up on a later run |
 | Vault folder missing (drive not mounted) | Run fails safely, nothing is written |
 
-State lives in `~/.granola_sync_state.json`, outside the vault, so it does not sync between machines. If your vault is shared across computers, install this on one of them only.
+State lives in `~/.granola2obsidian_state.json`, outside the vault, so it does not sync between machines. If your vault is shared across computers, install this on one of them only.
 
 ## Requirements
 
@@ -67,11 +67,11 @@ granola auth login
 granola auth status          # should print "Authenticated"
 
 # 2. Configure
-cp .env.example .env         # then set GRANOLA_SYNC_VAULT_DIR
+cp .env.example .env         # then set GRANOLA2OBSIDIAN_VAULT_DIR
 
 # 3. Preview, then run once by hand
-/usr/bin/python3 granola_sync.py --dry-run
-/usr/bin/python3 granola_sync.py
+/usr/bin/python3 granola2obsidian.py --dry-run
+/usr/bin/python3 granola2obsidian.py
 
 # 4. Schedule it (every 20 minutes)
 ./install.sh
@@ -84,10 +84,10 @@ If you move this folder, run `./install.sh` again.
 ## Usage
 
 ```sh
-/usr/bin/python3 granola_sync.py              # real run
-/usr/bin/python3 granola_sync.py --dry-run    # writes nothing, prints the plan
-/usr/bin/python3 granola_sync.py --history    # last 15 runs
-/usr/bin/python3 granola_sync.py --history 50
+/usr/bin/python3 granola2obsidian.py              # real run
+/usr/bin/python3 granola2obsidian.py --dry-run    # writes nothing, prints the plan
+/usr/bin/python3 granola2obsidian.py --history    # last 15 runs
+/usr/bin/python3 granola2obsidian.py --history 50
 ```
 
 In a terminal the script prints what it does. When it is not attached to a terminal (launchd, pipes) it prints only errors. Force either with `-v` or `-q`.
@@ -98,14 +98,14 @@ Set these in `.env` (gitignored) or as environment variables. Environment variab
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GRANOLA_SYNC_VAULT_DIR` | required | Vault root |
-| `GRANOLA_SYNC_NOTES_FOLDER` | `Meetings` | Subfolder for new notes. Must exist. |
-| `GRANOLA_SYNC_STRIP_LEADING_TAG` | `0` | `1` drops a leading `#tag` line from the summary |
+| `GRANOLA2OBSIDIAN_VAULT_DIR` | required | Vault root |
+| `GRANOLA2OBSIDIAN_NOTES_FOLDER` | `Meetings` | Subfolder for new notes. Must exist. |
+| `GRANOLA2OBSIDIAN_STRIP_LEADING_TAG` | `0` | `1` drops a leading `#tag` line from the summary |
 | `GRANOLA_BIN` | auto | Path to `granola`. Auto-detected from `PATH`, then the newest nvm Node that has it, then Homebrew. |
-| `GRANOLA_SYNC_STATE_FILE` | `~/.granola_sync_state.json` | State file |
-| `GRANOLA_SYNC_LOG_DIR` | `./logs` | Run history and error log |
-| `GRANOLA_SYNC_SKIP_DIRS` | `Assets,Templates` | Vault folders not scanned for existing notes |
-| `GRANOLA_SYNC_NOTIFY` | `1` | macOS notification when runs fail |
+| `GRANOLA2OBSIDIAN_STATE_FILE` | `~/.granola2obsidian_state.json` | State file |
+| `GRANOLA2OBSIDIAN_LOG_DIR` | `./logs` | Run history and error log |
+| `GRANOLA2OBSIDIAN_SKIP_DIRS` | `Assets,Templates` | Vault folders not scanned for existing notes |
+| `GRANOLA2OBSIDIAN_NOTIFY` | `1` | macOS notification when runs fail |
 
 ## Logs and failures
 
@@ -131,9 +131,9 @@ Create a Script Command with:
 ```sh
 #!/bin/sh
 # @raycast.schemaVersion 1
-# @raycast.title Granola sync history
+# @raycast.title granola2obsidian history
 # @raycast.mode fullOutput
-/usr/bin/python3 /path/to/granola_sync.py --history 20
+/usr/bin/python3 /path/to/granola2obsidian.py --history 20
 ```
 
 ### When sign-in is lost

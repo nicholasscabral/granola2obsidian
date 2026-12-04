@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-granola_sync.py  -  Local, automatic Granola to Obsidian sync.
+granola2obsidian.py  -  Local, automatic Granola to Obsidian sync.
 
   * granola-cli (magarcia, v0.2.1+) owns auth and token refresh. This script
     never touches a token; it only shells out to the `granola` binary.
@@ -14,9 +14,9 @@ granola_sync.py  -  Local, automatic Granola to Obsidian sync.
     moved to another folder are still recognised and never duplicated.
 
 Usage:
-  granola_sync.py              real run
-  granola_sync.py --dry-run    write nothing, print the plan
-  granola_sync.py --history N  show the last N runs (default 15)
+  granola2obsidian.py              real run
+  granola2obsidian.py --dry-run    write nothing, print the plan
+  granola2obsidian.py --history N  show the last N runs (default 15)
   -v / --verbose               per-meeting log lines (default in a terminal)
   -q / --quiet                 only errors (default when not in a terminal)
 
@@ -66,13 +66,13 @@ def cfg(name, default=""):
 def _path(value):
     return os.path.expanduser(value) if value else value
 
-VAULT_DIR = _path(cfg("GRANOLA_SYNC_VAULT_DIR"))
-NOTES_FOLDER = cfg("GRANOLA_SYNC_NOTES_FOLDER", "Meetings")
-STRIP_LEADING_TAG = cfg("GRANOLA_SYNC_STRIP_LEADING_TAG", "0").lower() in ("1", "true", "yes")
-STATE_FILE = _path(cfg("GRANOLA_SYNC_STATE_FILE", "~/.granola_sync_state.json"))
-LOG_DIR = _path(cfg("GRANOLA_SYNC_LOG_DIR", os.path.join(HERE, "logs")))
-NOTIFY = cfg("GRANOLA_SYNC_NOTIFY", "1").lower() in ("1", "true", "yes")
-SKIP_DIRS = {d.strip() for d in cfg("GRANOLA_SYNC_SKIP_DIRS", "Assets,Templates").split(",") if d.strip()}
+VAULT_DIR = _path(cfg("GRANOLA2OBSIDIAN_VAULT_DIR"))
+NOTES_FOLDER = cfg("GRANOLA2OBSIDIAN_NOTES_FOLDER", "Meetings")
+STRIP_LEADING_TAG = cfg("GRANOLA2OBSIDIAN_STRIP_LEADING_TAG", "0").lower() in ("1", "true", "yes")
+STATE_FILE = _path(cfg("GRANOLA2OBSIDIAN_STATE_FILE", "~/.granola2obsidian_state.json"))
+LOG_DIR = _path(cfg("GRANOLA2OBSIDIAN_LOG_DIR", os.path.join(HERE, "logs")))
+NOTIFY = cfg("GRANOLA2OBSIDIAN_NOTIFY", "1").lower() in ("1", "true", "yes")
+SKIP_DIRS = {d.strip() for d in cfg("GRANOLA2OBSIDIAN_SKIP_DIRS", "Assets,Templates").split(",") if d.strip()}
 
 HISTORY_FILE = os.path.join(LOG_DIR, "history.jsonl")
 ERROR_LOG = os.path.join(LOG_DIR, "errors.log")
@@ -258,7 +258,7 @@ def digest(content):
 def run(dry):
     """Returns a result dict. Raises Fatal / AuthError when it cannot run."""
     if not VAULT_DIR:
-        raise Fatal("GRANOLA_SYNC_VAULT_DIR is not set. Copy .env.example to .env.")
+        raise Fatal("GRANOLA2OBSIDIAN_VAULT_DIR is not set. Copy .env.example to .env.")
     folder_abs = os.path.join(VAULT_DIR, NOTES_FOLDER)
     if not os.path.isdir(folder_abs):
         # Never mkdir: a missing folder usually means the drive is not mounted,
@@ -281,7 +281,7 @@ def run(dry):
     res = {"docs": 0, "created": 0, "updated": 0, "skipped": 0, "errors": 0,
            "created_titles": [], "updated_titles": [], "message": ""}
     verb = "would " if dry else ""
-    log("Granola sync%s" % (" (dry run, nothing is written)" if dry else ""))
+    log("granola2obsidian%s" % (" (dry run, nothing is written)" if dry else ""))
     log("  vault notes with granola_id: %d%s"
         % (len(in_vault), (", newly recorded as pre-existing: %d" % seeded) if seeded else ""))
 
@@ -429,7 +429,7 @@ def maybe_notify(entry, previous):
         return
     if status == "auth_error":
         if not previous or previous[-1].get("status") != "auth_error":
-            notify("Granola sync: sign-in needed",
+            notify("granola2obsidian: sign-in needed",
                    "Run `granola auth login` in a terminal.")
         return
     streak = 1
@@ -438,7 +438,7 @@ def maybe_notify(entry, previous):
             break
         streak += 1
     if streak == NOTIFY_AFTER_FAILURES:
-        notify("Granola sync is failing", entry["message"] or "See logs/errors.log")
+        notify("granola2obsidian is failing", entry["message"] or "See logs/errors.log")
 
 def print_history(n):
     rows = read_history(n)

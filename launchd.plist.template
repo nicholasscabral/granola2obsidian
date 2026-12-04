@@ -8,7 +8,7 @@
   <array>
     <string>/usr/bin/python3</string>
     <string>-B</string>
-    <string>__DIR__/granola_sync.py</string>
+    <string>__DIR__/granola2obsidian.py</string>
   </array>
   <key>StartInterval</key>
   <integer>__INTERVAL__</integer>
