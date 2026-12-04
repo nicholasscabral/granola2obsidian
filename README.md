@@ -1,6 +1,13 @@
-# granola2obsidian
+<p align="center">
+  <img src="raycast/assets/granola2obsidian.png" width="128" alt="granola2obsidian icon">
+</p>
 
-Automatic, local sync of [Granola](https://granola.ai) meeting notes into an Obsidian vault on macOS. Works on the free Granola plan: no API key, no export step.
+<h1 align="center">granola2obsidian</h1>
+
+<p align="center">
+  Automatic, local sync of <a href="https://granola.ai">Granola</a> meeting notes into an Obsidian vault on macOS.<br>
+  Works on the free Granola plan: no API key, no export step.
+</p>
 
 Every 20 minutes it checks Granola for new meetings and writes one Markdown note per meeting (AI summary plus transcript) into your vault.
 
@@ -56,6 +63,7 @@ State lives in `~/.granola2obsidian_state.json`, outside the vault, so it does n
 
 - macOS with `/usr/bin/python3` (ships with the Xcode Command Line Tools). Standard library only, nothing to pip install.
 - Node.js, for granola-cli.
+- Optional: [Raycast](https://raycast.com), for the extension in `raycast/`.
 - A Granola account.
 
 ## Setup
@@ -89,6 +97,8 @@ If you move this folder, run `./install.sh` again.
 /usr/bin/python3 granola2obsidian.py --history    # last 15 runs
 /usr/bin/python3 granola2obsidian.py --history 50
 ```
+
+Only one run happens at a time: a manual run that overlaps a scheduled one exits immediately.
 
 In a terminal the script prints what it does. When it is not attached to a terminal (launchd, pipes) it prints only errors. Force either with `-v` or `-q`.
 
@@ -124,17 +134,35 @@ You get a macOS notification:
 - as soon as sign-in is lost (once, not every run)
 - on the third failed run in a row for anything else, so a network blip or a drive that mounts slowly after login stays quiet
 
-### Raycast
+### Raycast extension (optional)
 
-Create a Script Command with:
+The sync does not need Raycast. Everything above works with the script and launchd alone, and you can ignore the `raycast/` folder entirely. It is only a nicer way to look at the history and trigger a run.
+
+`raycast/` holds a small local Raycast extension with three commands:
+
+| Command | What it does |
+|---|---|
+| Granola Sync History | List of past runs with a detail pane. Shows runs with changes or failures by default; the dropdown switches to all runs. Enter opens a created note in Obsidian. `Cmd+R` syncs now. |
+| Sync Granola with Obsidian | Runs the sync and lists the notes it created or updated; Enter opens one in Obsidian |
+| Granola Sync Status | Menu bar item: last sync status, recent notes, Sync Now. Turns red when the last run failed. |
+
+![Sync history in Raycast](docs/screenshots/history.png)
+
+![Running a sync from Raycast](docs/screenshots/sync.png)
+
+<img src="docs/screenshots/menu-bar.png" width="260" alt="Menu bar item">
+
+Install it once (needs Node 22.22 or newer and Raycast running):
 
 ```sh
-#!/bin/sh
-# @raycast.schemaVersion 1
-# @raycast.title granola2obsidian history
-# @raycast.mode fullOutput
-/usr/bin/python3 /path/to/granola2obsidian.py --history 20
+cd raycast
+npm install
+npm run dev      # imports the extension into Raycast; stop it with Ctrl+C, the extension stays
 ```
+
+The extension finds `granola2obsidian.py` by itself, from the launchd agent that `./install.sh` created. If you did not install the schedule, set the path in the extension preferences. To show the menu bar item, run "Granola Sync Status" once.
+
+The extension only calls the script (`--history N --json` and a normal run), so all logic stays in Python.
 
 ### When sign-in is lost
 
